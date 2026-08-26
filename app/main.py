@@ -53,6 +53,11 @@ def ask(req: AskRequest) -> AskResponseOut:
     except RuntimeError as exc:
         # чаще всего — не задан ANTHROPIC_API_KEY
         raise HTTPException(status_code=503, detail=str(exc)) from exc
+    except Exception as exc:  # оборачивает RetryError от tenacity и т.п.
+        cause = exc.__cause__ or exc
+        if isinstance(cause, RuntimeError):
+            raise HTTPException(status_code=503, detail=str(cause)) from exc
+        raise
 
     return AskResponseOut(
         query=result.query,

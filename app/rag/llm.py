@@ -13,7 +13,7 @@ import json
 import re
 
 from anthropic import Anthropic
-from tenacity import retry, stop_after_attempt, wait_exponential
+from tenacity import retry, retry_if_not_exception_type, stop_after_attempt, wait_exponential
 
 from app.config import get_settings
 
@@ -42,7 +42,11 @@ RERANK_PROMPT = """Ты — ассистент поиска по ваканси�
 без пояснений и без markdown-разметки."""
 
 
-@retry(stop=stop_after_attempt(3), wait=wait_exponential(multiplier=1, min=1, max=8))
+@retry(
+    stop=stop_after_attempt(3),
+    wait=wait_exponential(multiplier=1, min=1, max=8),
+    retry=retry_if_not_exception_type(RuntimeError),
+)
 def rerank(query: str, candidates: list[dict]) -> list[dict]:
     """candidates: [{"id": int, "text": str}, ...] -> те же id со score, отсортированы по убыванию."""
     if not candidates:

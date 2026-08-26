@@ -16,7 +16,7 @@ class Settings(BaseSettings):
     embeddings_model: str = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
     openai_api_key: str = ""
 
-    database_url: str = "postgresql://vacancy_rag:vacancy_rag@localhost:5544/vacancy_rag"
+    database_url: str = "postgresql+psycopg://vacancy_rag:vacancy_rag@localhost:5544/vacancy_rag"
 
     hh_search_queries: str = "AI инженер,ML инженер,Machine Learning Engineer"
     hh_area: str = "1"

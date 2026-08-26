@@ -28,7 +28,7 @@ SECTION_PATTERNS: dict[str, list[str]] = {
 }
 
 MAX_CHUNK_CHARS = 1200  # fallback-лимит для секций без чётких заголовков
-MIN_CHUNK_CHARS = 40  # слишком короткие куски (заголовок без текста) не сохраняем
+MIN_CHUNK_CHARS = 15  # слишком короткие куски (заголовок без текста) не сохраняем
 
 
 @dataclass

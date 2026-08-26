@@ -148,21 +148,34 @@ def collect(
     return list(all_results.values())
 
 
-SALARY_RE = re.compile(
-    r"(?P<from>[\d\s]+)?\s*(?:[-–—]\s*(?P<to>[\d\s]+))?\s*(?P<currency>руб|USD|EUR|₽|\$|€)",
-    re.IGNORECASE,
-)
+NUMBER_RE = re.compile(r"\d[\d\s]*\d|\d")
+CURRENCY_RE = re.compile(r"руб|USD|EUR|₽|\$|€", re.IGNORECASE)
 
 
 def parse_salary(text: str) -> tuple[int | None, int | None, str | None]:
-    """Грубый парсинг строки зарплаты hh.ru в (от, до, валюта). Упрощение."""
+    """Грубый парсинг строки зарплаты hh.ru в (от, до, валюта). Упрощение.
+
+    hh.ru отдаёт зарплату в нескольких форматах: "от 200 000 до 350 000 руб.",
+    "до 300 000 руб.", "150 000 - 250 000 руб.", "от 3 000 USD". Полноценный
+    парсер сюда не влезает (см. README, раздел "Ограничения") — берём просто
+    первые 1-2 числа в строке и решаем по словам "от"/"до", что это.
+    """
     if not text or "не указана" in text.lower():
         return None, None, None
-    cleaned = text.replace(" ", " ").replace("\xa0", " ")
-    m = SALARY_RE.search(cleaned)
-    if not m:
-        return None, None, None
-    salary_from = int(m.group("from").replace(" ", "")) if m.group("from") else None
-    salary_to = int(m.group("to").replace(" ", "")) if m.group("to") else None
-    currency = m.group("currency")
-    return salary_from, salary_to, currency
+    cleaned = text.replace("\xa0", " ")
+    currency_match = CURRENCY_RE.search(cleaned)
+    currency = currency_match.group(0) if currency_match else None
+
+    numbers = [int(re.sub(r"\s", "", n, flags=re.UNICODE)) for n in NUMBER_RE.findall(cleaned)]
+    if not numbers:
+        return None, None, currency
+
+    lowered = cleaned.lower()
+    has_from = "от" in lowered
+    has_to = "до" in lowered
+
+    if len(numbers) >= 2:
+        return numbers[0], numbers[1], currency
+    if has_to and not has_from:
+        return None, numbers[0], currency
+    return numbers[0], None, currency

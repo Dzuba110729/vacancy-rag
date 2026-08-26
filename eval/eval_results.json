@@ -1,0 +1,407 @@
+{
+  "summary": {
+    "scored_questions": 10,
+    "hits": 10,
+    "hit_rate@5": 1.0,
+    "total_questions": 12,
+    "note": "hit_rate считается только по вопросам с заданными expected_keywords (см. questions.json) — q7/q8 намеренно исключены как известные слабые места."
+  },
+  "results": [
+    {
+      "id": "q1",
+      "query": "Вакансии, где ищут инженера с опытом Python и машинного обучения",
+      "note": "базовый семантический запрос — проверяем, что вообще что-то релевантное находится",
+      "top_vacancies": [
+        {
+          "vacancy_title": "Инженер AI-разработки (офис 5/2)",
+          "section": "requirements",
+          "distance": 0.3242
+        },
+        {
+          "vacancy_title": "AI Инженер",
+          "section": "requirements",
+          "distance": 0.3367
+        },
+        {
+          "vacancy_title": "AI-инженер",
+          "section": "requirements",
+          "distance": 0.3573
+        },
+        {
+          "vacancy_title": "Аналитик-инженер по машинному обучению",
+          "section": "requirements",
+          "distance": 0.3596
+        },
+        {
+          "vacancy_title": "NLP/LLM инженер",
+          "section": "other",
+          "distance": 0.3597
+        }
+      ],
+      "hit@5": true
+    },
+    {
+      "id": "q2",
+      "query": "Вакансии с удалённым форматом работы",
+      "note": "смысловой запрос про формат работы",
+      "top_vacancies": [
+        {
+          "vacancy_title": "Lead ML Engineer / ML Tech Lead",
+          "section": "other",
+          "distance": 0.5459
+        },
+        {
+          "vacancy_title": "Senior ML Engineer — Matching / NLP",
+          "section": "responsibilities",
+          "distance": 0.5565
+        },
+        {
+          "vacancy_title": "ML-инженер — RAG, LLM / VLM",
+          "section": "responsibilities",
+          "distance": 0.5649
+        },
+        {
+          "vacancy_title": "Lead Data Scientist/Руководитель направления (NLP)",
+          "section": "conditions",
+          "distance": 0.572
+        },
+        {
+          "vacancy_title": "ML-инженер",
+          "section": "conditions",
+          "distance": 0.586
+        }
+      ],
+      "hit@5": true
+    },
+    {
+      "id": "q3",
+      "query": "Где требуется опыт работы с LLM или большими языковыми моделями",
+      "note": "смысловой запрос про LLM",
+      "top_vacancies": [
+        {
+          "vacancy_title": "Инженер внедрения (LLM, MLOps)",
+          "section": "requirements",
+          "distance": 0.2271
+        },
+        {
+          "vacancy_title": "Team Lead LLM engineer GenAI",
+          "section": "requirements",
+          "distance": 0.2344
+        },
+        {
+          "vacancy_title": "Data Scientist в команду LLM Train",
+          "section": "requirements",
+          "distance": 0.2364
+        },
+        {
+          "vacancy_title": "Инженер по машинному обучению",
+          "section": "requirements",
+          "distance": 0.2677
+        },
+        {
+          "vacancy_title": "Ведущий инженер-разработчик LLM",
+          "section": "requirements",
+          "distance": 0.2935
+        }
+      ],
+      "hit@5": true
+    },
+    {
+      "id": "q4",
+      "query": "Вакансии, где упоминается PyTorch или TensorFlow",
+      "note": "конкретные технологии в требованиях",
+      "top_vacancies": [
+        {
+          "vacancy_title": "ML Engineer (RL, DL) (в Бильбао, Испания)",
+          "section": "requirements",
+          "distance": 0.5686
+        },
+        {
+          "vacancy_title": "ML-инженер — RAG, LLM / VLM",
+          "section": "requirements",
+          "distance": 0.5757
+        },
+        {
+          "vacancy_title": "Data Scientist LLM (Middle)",
+          "section": "requirements",
+          "distance": 0.5877
+        },
+        {
+          "vacancy_title": "Senior AI/ML Engineer (LLM / GenAI / NLP)",
+          "section": "requirements",
+          "distance": 0.5893
+        },
+        {
+          "vacancy_title": "Senior Research Engineer (LLM Pretraining)",
+          "section": "requirements",
+          "distance": 0.5913
+        }
+      ],
+      "hit@5": true
+    },
+    {
+      "id": "q5",
+      "query": "Что предлагают компании кандидатам — какие условия и бенефиты",
+      "note": "секция conditions",
+      "top_vacancies": [
+        {
+          "vacancy_title": "IOS Swift Разработчик / AI Специалист",
+          "section": "other",
+          "distance": 0.3545
+        },
+        {
+          "vacancy_title": "ML Engineer (Voice/TTS)",
+          "section": "conditions",
+          "distance": 0.4035
+        },
+        {
+          "vacancy_title": "Ведущий AI-инженер/Python-разработчик по автоматизации бизнес-процессов",
+          "section": "conditions",
+          "distance": 0.4073
+        },
+        {
+          "vacancy_title": "Data Science Engineer / Инженер по анализу данных / Инженер по машинному обучению /",
+          "section": "conditions",
+          "distance": 0.4147
+        },
+        {
+          "vacancy_title": "Machine Learning Engineer/ Data Analytic (скоринг и кредитный конвейер)",
+          "section": "other",
+          "distance": 0.4147
+        }
+      ],
+      "hit@5": true
+    },
+    {
+      "id": "q6",
+      "query": "Какие обязанности у AI-инженера в найденных вакансиях",
+      "note": "секция responsibilities",
+      "top_vacancies": [
+        {
+          "vacancy_title": "AI-инженер",
+          "section": "other",
+          "distance": 0.1796
+        },
+        {
+          "vacancy_title": "AI/ML Developer/Инженер по машинному обучению (ИИ-Инженер)",
+          "section": "other",
+          "distance": 0.2365
+        },
+        {
+          "vacancy_title": "ML-инженер",
+          "section": "conditions",
+          "distance": 0.242
+        },
+        {
+          "vacancy_title": "Senior ML Engineer / AI Engineer (LLM & Agentic Systems)",
+          "section": "responsibilities",
+          "distance": 0.2463
+        },
+        {
+          "vacancy_title": "AI-инженер",
+          "section": "requirements",
+          "distance": 0.2515
+        }
+      ],
+      "hit@5": true
+    },
+    {
+      "id": "q7",
+      "query": "Вакансии, которые не требуют опыта работы с Kubernetes",
+      "note": "негативный фильтр — сложный случай для семантического поиска, честно ожидаем слабый результат",
+      "top_vacancies": [
+        {
+          "vacancy_title": "Senior Data scientist (Risk)",
+          "section": "conditions",
+          "distance": 0.4803
+        },
+        {
+          "vacancy_title": "AI-автоматизатор/инженер n8n + вайбкодинг (куратор в онлайн курс)",
+          "section": "other",
+          "distance": 0.5174
+        },
+        {
+          "vacancy_title": "Junior Data Scientist",
+          "section": "conditions",
+          "distance": 0.5185
+        },
+        {
+          "vacancy_title": "Data Scientist (Искусственный интеллект)",
+          "section": "conditions",
+          "distance": 0.5259
+        },
+        {
+          "vacancy_title": "MLOps-инженер по развитию инфраструктуры и ML-пайплайнов",
+          "section": "requirements",
+          "distance": 0.5407
+        }
+      ],
+      "hit@5": null
+    },
+    {
+      "id": "q8",
+      "query": "Вакансии с зарплатой выше 200000 рублей",
+      "note": "числовой фильтр — embeddings плохо ловят числа, ожидаем слабый результат, это ограничение описано в README",
+      "top_vacancies": [
+        {
+          "vacancy_title": "Pre-train ML Engineer (LLM Development & Optimization)",
+          "section": "conditions",
+          "distance": 0.4059
+        },
+        {
+          "vacancy_title": "Data Engineer (AI/LLM Data & Infrastructure)",
+          "section": "conditions",
+          "distance": 0.4087
+        },
+        {
+          "vacancy_title": "AI Automation Engineer (Инженер по AI-автоматизации)",
+          "section": "conditions",
+          "distance": 0.5162
+        },
+        {
+          "vacancy_title": "Python-разработчик / AI-инженер",
+          "section": "conditions",
+          "distance": 0.5311
+        },
+        {
+          "vacancy_title": "Founding AI Engineer/Инженер по искусственному интеллекту",
+          "section": "conditions",
+          "distance": 0.5477
+        }
+      ],
+      "hit@5": null
+    },
+    {
+      "id": "q9",
+      "query": "Работа в Москве для ML-инженера",
+      "note": "гео-фильтр + специализация",
+      "top_vacancies": [
+        {
+          "vacancy_title": "ML-инженер",
+          "section": "conditions",
+          "distance": 0.2822
+        },
+        {
+          "vacancy_title": "Инженер внедрения (LLM, MLOps)",
+          "section": "other",
+          "distance": 0.3191
+        },
+        {
+          "vacancy_title": "Data Scientist в команду Посуточно",
+          "section": "conditions",
+          "distance": 0.3321
+        },
+        {
+          "vacancy_title": "Инженер IT-поддержки и AI-интеграций (L1/L2) (ГигаЧат Бизнес)",
+          "section": "conditions",
+          "distance": 0.3357
+        },
+        {
+          "vacancy_title": "AI-инженер",
+          "section": "other",
+          "distance": 0.3619
+        }
+      ],
+      "hit@5": true
+    },
+    {
+      "id": "q10",
+      "query": "Вакансии, где нужен опыт с векторными базами данных или RAG",
+      "note": "узкий технический запрос, актуальный для профиля этого проекта",
+      "top_vacancies": [
+        {
+          "vacancy_title": "AI/LLM Инженер",
+          "section": "requirements",
+          "distance": 0.3572
+        },
+        {
+          "vacancy_title": "Стажер Data scientist",
+          "section": "responsibilities",
+          "distance": 0.3608
+        },
+        {
+          "vacancy_title": "ML-инженер — RAG, LLM / VLM",
+          "section": "responsibilities",
+          "distance": 0.3625
+        },
+        {
+          "vacancy_title": "Team Lead LLM engineer GenAI",
+          "section": "responsibilities",
+          "distance": 0.3655
+        },
+        {
+          "vacancy_title": "LLM / RAG Engineer",
+          "section": "responsibilities",
+          "distance": 0.3661
+        }
+      ],
+      "hit@5": true
+    },
+    {
+      "id": "q11",
+      "query": "Какой опыт (стаж) требуется для позиций Data Scientist",
+      "note": "секция requirements + experience",
+      "top_vacancies": [
+        {
+          "vacancy_title": "Data Science Engineer / Инженер по анализу данных / Инженер по машинному обучению /",
+          "section": "requirements",
+          "distance": 0.2434
+        },
+        {
+          "vacancy_title": "Стажёр/Data Scientist (моделирование банковских продуктов)",
+          "section": "conditions",
+          "distance": 0.2478
+        },
+        {
+          "vacancy_title": "Senior Data Scientist, Anti-Fraud, Ozon Bank",
+          "section": "requirements",
+          "distance": 0.2585
+        },
+        {
+          "vacancy_title": "Data Scientist LLM (Middle)",
+          "section": "requirements",
+          "distance": 0.2895
+        },
+        {
+          "vacancy_title": "Middle Data Scientist",
+          "section": "requirements",
+          "distance": 0.2985
+        }
+      ],
+      "hit@5": true
+    },
+    {
+      "id": "q12",
+      "query": "Вакансии со знанием SQL и работой с базами данных",
+      "note": "смежный технический стек",
+      "top_vacancies": [
+        {
+          "vacancy_title": "Machine Learning Engineer/ Data Analytic (Управление рисков Индийского направления)",
+          "section": "requirements",
+          "distance": 0.3429
+        },
+        {
+          "vacancy_title": "Machine Learning Engineer/ Data Analytic (скоринг и кредитный конвейер)",
+          "section": "requirements",
+          "distance": 0.3479
+        },
+        {
+          "vacancy_title": "AI/ML Developer/Инженер по машинному обучению (ИИ-Инженер)",
+          "section": "requirements",
+          "distance": 0.3804
+        },
+        {
+          "vacancy_title": "Data Scientist (Инженер больших данных)",
+          "section": "other",
+          "distance": 0.4088
+        },
+        {
+          "vacancy_title": "Data Scientist (направление риски)",
+          "section": "requirements",
+          "distance": 0.4163
+        }
+      ],
+      "hit@5": true
+    }
+  ]
+}
