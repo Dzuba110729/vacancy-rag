@@ -18,6 +18,15 @@ from tenacity import retry, retry_if_not_exception_type, stop_after_attempt, wai
 from app.config import get_settings
 
 
+def _extract_text(resp) -> str:
+    """Claude (extended thinking) может вернуть несколько content-блоков —
+    первым идёт блок type="thinking" с text=None, реальный ответ в блоке
+    type="text". Берём и склеиваем все текстовые блоки, чтобы не читать
+    thinking-блок по ошибке (см. баг, найденный при первом live-прогоне)."""
+    parts = [b.text for b in resp.content if getattr(b, "type", None) == "text" and b.text]
+    return "\n".join(parts).strip()
+
+
 def _client() -> Anthropic:
     settings = get_settings()
     if not settings.anthropic_api_key or settings.anthropic_api_key.startswith("sk-ant-..."):
@@ -64,7 +73,7 @@ def rerank(query: str, candidates: list[dict]) -> list[dict]:
         max_tokens=1024,
         messages=[{"role": "user", "content": prompt}],
     )
-    raw = resp.content[0].text.strip()
+    raw = _extract_text(resp)
     raw = re.sub(r"^```json|```$", "", raw.strip(), flags=re.MULTILINE).strip()
     try:
         scores = json.loads(raw)
@@ -116,4 +125,4 @@ def generate_answer(query: str, context_chunks: list[dict]) -> str:
         max_tokens=1200,
         messages=[{"role": "user", "content": prompt}],
     )
-    return resp.content[0].text.strip()
+    return _extract_text(resp)
