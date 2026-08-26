@@ -1,305 +1,94 @@
 # vacancy-rag
 
-RAG-поиск по реальным вакансиям AI/ML-инженера, которые собираются с hh.ru.
-Не абстрактный RAG "по вики", а система, решающая мою личную задачу поиска
-работы: спросить не ключевыми словами (это уже умеет hh.ru), а по смыслу —
-"покажи вакансии, где просят LLM, но не просят Kubernetes" — и получить
-связный ответ от LLM со ссылками на конкретные вакансии.
+RAG-поиск (retrieval-augmented generation — поиск по смыслу + генерация ответа
+языковой моделью) по реальным вакансиям AI/ML-инженера с hh.ru. В отличие от
+обычного поиска по ключевым словам, отвечает на смысловые вопросы вроде
+«покажи вакансии, где просят LLM, но не просят Kubernetes» — связным текстом
+со ссылками на конкретные вакансии.
 
-## Пайплайн
+## Как работает
 
 ```
- hh.ru (поиск + карточка вакансии, Playwright)
+hh.ru ──(Playwright)──> сбор вакансий ──> chunking по разделам
+    (Обязанности/Требования/Условия)
         │
         ▼
- [1] collect_data.py ──> data/vacancies_raw.json
-        │  (заголовок, зарплата, employer, полный текст описания, key_skills)
-        ▼
- [2] ingest.py
-        │
-        ├─ chunking.py    — режем описание на смысловые куски
-        │                    (Обязанности / Требования / Условия / other)
-        │
-        ├─ embeddings.py  — sentence-transformers (локально, без API-ключа)
+embeddings (sentence-transformers, локально) ──> PostgreSQL + pgvector
         │
         ▼
- PostgreSQL + pgvector (docker-compose)
-   vacancies (метаданные)  ──┐
-   chunks (text + embedding)─┴─> vector index (cosine)
-        │
-        ▼
- [3] pipeline.ask(вопрос)
-        │
-        ├─ vector_search()      top-N ближайших chunks по cosine distance
-        │
-        ├─ llm.rerank()         LLM-промпт (Claude) "оцени релевантность 0-10"
-        │                        top-N -> top-K
-        │
-        ├─ llm.generate_answer() Claude формирует связный ответ по top-K
-        │                         chunks со ссылками на вакансии
-        ▼
- FastAPI  POST /ask {"query": "..."}  ──> {"answer": "...", "sources": [...]}
+вопрос пользователя ──> векторный поиск top-N ──> LLM-reranking (Claude)
+        ──> генерация ответа (Claude) ──> FastAPI POST /ask
 ```
 
 ## Стек
 
-- Python 3.12, FastAPI
-- PostgreSQL 16 + pgvector (`docker-compose.yml`)
-- Embeddings: `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2` (локально, CPU)
-- Reranking + генерация ответа: Anthropic Claude API
-- Сбор данных: Playwright (headless Chromium), тот же приём, что в `hh_watcher/watch.py`
-  (прямой доступ к api.hh.ru отдаёт 403 даже с браузерным UA — поэтому открываем
-  страницу настоящим браузером)
+Python 3.12, FastAPI, PostgreSQL 16 + pgvector, sentence-transformers
+(эмбеддинги), Anthropic Claude API (reranking + генерация ответа), Playwright
+(сбор данных).
 
-## Как запустить локально
+## Что нужно для запуска
 
-1. Python-окружение:
-   ```bash
-   python3 -m venv .venv && source .venv/bin/activate
-   pip install -r requirements.txt
-   python3 -m playwright install chromium
-   ```
-2. `.env`:
-   ```bash
-   cp .env.example .env
-   # заполнить ANTHROPIC_API_KEY реальным ключом (нужен для reranking и генерации ответа;
-   # embeddings по умолчанию считаются локально, без ключа)
-   ```
-3. Поднять PostgreSQL + pgvector:
-   ```bash
-   docker compose up -d
-   ```
-4. Собрать данные с hh.ru (~15 минут на ~180 вакансий, обходит каждую карточку):
-   ```bash
-   python3 scripts/collect_data.py
-   ```
-5. Chunking + embeddings + запись в БД:
-   ```bash
-   python3 scripts/ingest.py
-   ```
-6. Запустить API:
-   ```bash
-   uvicorn app.main:app --reload
-   ```
-7. Спросить:
-   ```bash
-   curl -s -X POST localhost:8000/ask \
-     -H 'Content-Type: application/json' \
-     -d '{"query": "Вакансии, где нужен опыт с LLM и RAG"}' | python3 -m json.tool
-   ```
-8. Мини-eval (retrieval-качество на 12 вопросах):
-   ```bash
-   python3 eval/run_eval.py
-   ```
+- Python 3.12, Docker
+- Ключ `ANTHROPIC_API_KEY` (Anthropic Console)
 
-## Ограничения — честно
+## Запуск
 
-- **Reranking — это LLM-промпт, а не отдельная модель.** Claude получает top-N
-  кандидатов и оценивает релевантность 0-10 текстовым промптом. Это дешевле и
-  проще поставить для pet-проекта, но в продакшене на большом трафике такое
-  решение не оптимально по цене и латентности — там уместнее cross-encoder
-  (например, `BAAI/bge-reranker`) или managed API (Cohere Rerank).
-- **Embeddings считаются локальной моделью, а не через OpenAI/OpenRouter API.**
-  В плане было заложено "OpenAI/OpenRouter" — по факту в доступных мне `.env`
-  ключа для эмбеддингов не нашлось (только Anthropic), поэтому использована
-  `sentence-transformers` (multilingual MiniLM, 384 dim) локально на CPU. Это
-  рабочий и вполне легитимный подход, но менее качественный, чем современные
-  API-модели вроде `text-embedding-3-large` — переключить backend можно одной
-  строкой в `.env` (`EMBEDDINGS_BACKEND=openai`), код уже поддерживает оба пути.
-- **Eval — proxy-метрика, не ручная разметка id.** Датасет собирается заново
-  каждый раз с живого hh.ru, поэтому нет фиксированного набора "правильных"
-  vacancy_id на каждый вопрос. Вместо этого 12 вопросов размечены ожидаемыми
-  ключевыми словами, и метрика — `hit@5`: попало ли хотя бы одно ожидаемое
-  слово в top-5 чанков векторного поиска. Для 2 вопросов (про "НЕ требует
-  Kubernetes" и "зарплата выше 200к") метрика намеренно не считается — это
-  известное слабое место эмбеддингового поиска: он ловит семантику, но плохо
-  ловит отрицания и числовые сравнения. См. `eval/eval_results.json` (генерируется
-  прогоном `eval/run_eval.py`) для конкретных цифр по последнему запуску.
-- **Chunking по заголовкам — эвристика на regex**, не ML-модель сегментации.
-  Работает хорошо для вакансий с явными заголовками "Обязанности:"/"Требования:",
-  для вакансий без разметки — fallback на весь текст одним chunk'ом.
-- **Сбор данных — первая страница выдачи по каждому запросу** (без пагинации
-  вглубь), без дедупликации между запусками — при повторном запуске
-  `collect_data.py` данные просто перезаписываются.
-- **Парсинг зарплаты (`parse_salary`)** — грубый regex по строке вида
-  "от 200 000 до 350 000 руб.", не обрабатывает все форматы hh.ru "вилки".
+```bash
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+python3 -m playwright install chromium
 
-## Как не наврать на собеседовании
+cp .env.example .env   # вписать ANTHROPIC_API_KEY
 
-Не выдаю reranking через LLM-промпт за полноценный cross-encoder reranker.
-На вопрос "какой ranker используешь" — честный ответ: "на этом масштабе взял
-LLM-промпт вместо отдельной модели, понимаю, что для продакшена это не
-оптимально по цене/скорости, готов рассказать про альтернативы (cross-encoder,
-Cohere Rerank)". То же самое с embeddings: не выдаю локальную MiniLM за
-"state-of-the-art API-эмбеддинги" — назову конкретную модель и её ограничения
-при вопросе.
+docker compose up -d              # PostgreSQL + pgvector
+python3 scripts/collect_data.py   # сбор вакансий с hh.ru (~15 мин)
+python3 scripts/ingest.py         # chunking + embeddings + запись в БД
 
-## Реальный прогон: что удалось проверить, а что — нет
-
-Датасет собран по-настоящему: `python3 scripts/collect_data.py` прошёл по
-183 вакансиям (5 поисковых запросов, первая страница выдачи каждого,
-включая полный текст описания каждой карточки), `python3 scripts/ingest.py`
-разбил их на **639 chunks** и записал в PostgreSQL + pgvector. Проверено
-напрямую:
-
-```
-$ docker exec vacancy_rag_db psql -U vacancy_rag -d vacancy_rag \
-    -c "SELECT count(*) FROM vacancies;" -c "SELECT count(*) FROM chunks;"
- count
--------
-   183
-(1 row)
-
- count
--------
-   639
-(1 row)
+uvicorn app.main:app --reload
 ```
 
-**Векторный поиск (этап 4, без reranking) — реальный вывод**, top-5 по
-cosine distance для трёх вопросов:
+Спросить:
 
-```
-$ python3 -c "from app.rag.pipeline import vector_search; ..."
-
-=== Вакансии, где нужен опыт с LLM и RAG
-  0.3650 | ML-инженер — RAG, LLM / VLM | АО Моделирование и цифровые двойники | requirements
-  0.4122 | Senior AI Engineer (LLM / RAG / Agentic AI) | Rambler&Co Портал "Рамблер" | requirements
-  0.4248 | Senior NLP/LLM Engineer | Сбер. IT | responsibilities
-  0.4313 | LLM инженер (Middle+) | SkillStaff | responsibilities
-  0.4340 | Инженер по машинному обучению | Правительство Москвы | requirements
-
-=== Удалённая работа для ML-инженера с опытом Python
-  0.2148 | Senior/Senior+ ML Engineer (DLP) | Солар | requirements
-  0.2366 | Lead ML Engineer / ML Tech Lead | ООО Астр | requirements
-  0.2508 | AI инженер | S7 Group | requirements
-  0.2549 | Data Scientist в команду Посуточно | Циан | requirements
-  0.2642 | Senior ML Engineer / ML Ops | ООО СберОбразование | requirements
-
-=== Работа Data Scientist в Москве с зарплатой от 250000
-  0.3535 | Инженер внедрения (LLM, MLOps) | Правительство Московской области | other
-  0.3702 | Инженер IT-поддержки и AI-интеграций (L1/L2) | ООО Салют для Бизнеса | conditions
-  0.3801 | Ведущий AI-инженер/Python-разработчик по автоматизации | ООО Ландшафт Комплекс | conditions
-  0.3818 | Старший инженер по оценке качества LLM (Evals) | АО Медийные Технологии | conditions
-  0.3818 | LLM-инженер | АО Медийные Технологии | conditions
+```bash
+curl -s -X POST localhost:8000/ask \
+  -H 'Content-Type: application/json' \
+  -d '{"query": "Вакансии, где нужен опыт с LLM и RAG"}' | python3 -m json.tool
 ```
 
-Первый и второй запросы — точное попадание в тему. Третий честно
-демонстрирует заявленное в разделе "Ограничения" слабое место: числовой
-фильтр "от 250000" эмбеддинги не ловят, в топ-5 попали вакансии без явной
-привязки к этой зарплате и не все — про Data Scientist. Это ожидаемо и не
-скрыто — именно поэтому в `eval/questions.json` два вопроса про негативные
-фильтры/числа намеренно исключены из подсчёта метрики.
+Мини-eval retrieval-качества (12 вопросов, метрика hit@5):
 
-**Мини-eval (этап 6) — реальный прогон** `python3 eval/run_eval.py`:
-
-```
-[q1] HIT -> Вакансии, где ищут инженера с опытом Python и машинного обучения
-[q2] HIT -> Вакансии с удалённым форматом работы
-[q3] HIT -> Где требуется опыт работы с LLM или большими языковыми моделями
-[q4] HIT -> Вакансии, где упоминается PyTorch или TensorFlow
-[q5] HIT -> Что предлагают компании кандидатам — какие условия и бенефиты
-[q6] HIT -> Какие обязанности у AI-инженера в найденных вакансиях
-[q7] —   -> Вакансии, которые не требуют опыта работы с Kubernetes (не оценивается)
-[q8] —   -> Вакансии с зарплатой выше 200000 рублей (не оценивается)
-[q9] HIT -> Работа в Москве для ML-инженера
-[q10] HIT -> Вакансии, где нужен опыт с векторными базами данных или RAG
-[q11] HIT -> Какой опыт (стаж) требуется для позиций Data Scientist
-[q12] HIT -> Вакансии со знанием SQL и работой с базами данных
-
-Итог: 10/10 hit@5 = 1.0
+```bash
+python3 eval/run_eval.py
 ```
 
-Полный результат сохранён в `eval/eval_results.json` (в .gitignore не входит,
-можно посмотреть в репозитории). Метрика 1.0 — не повод хвастаться: набор
-keyword-based, а не human-graded relevance, ключевые слова подобраны не
-слишком жёстко (см. честное описание метода в `eval/run_eval.py`). Это
-proxy, показывающий, что векторный поиск в принципе находит релевантные
-разделы по смысловым запросам, а не строгий бенчмарк.
+## Проверено вживую
 
-**Reranking (LLM-промпт) и генерация ответа (этапы 4-5) — прогнаны живьём с
-реальным ключом Anthropic** через поднятый `uvicorn app.main:app` и
-`curl -X POST localhost:8000/ask`. По пути нашёлся и был исправлен баг:
-модель `claude-sonnet-5` при extended-thinking возвращает несколько
-content-блоков — первый `type="thinking"` с `text=None`, реальный ответ во
-втором блоке `type="text"`. Код брал `resp.content[0].text` и падал с
-`AttributeError` (500 вместо ответа). Исправлено в `app/rag/llm._extract_text`
-— теперь склеиваются все блоки с `type="text"`, thinking-блок игнорируется.
+Пайплайн прогнан целиком на реальных данных: 183 вакансии → 639 chunks →
+поиск → reranking → ответ Claude. Eval: 10/10 hit@5 = 1.0 (2 вопроса про
+отрицания/числовые фильтры намеренно не оцениваются — известное слабое
+место эмбеддингового поиска, см. ниже).
 
-## Примеры вопрос/ответ
+Пример ответа на «Вакансии, где нужен опыт с LLM и RAG»:
 
-Все три — реальный вывод `POST /ask` на собранных 183 вакансиях
-(`top_n=15` векторный поиск → LLM-reranking → генерация ответа Claude),
-без купюр и без ручных правок текста.
-
----
-
-**Вопрос:** «Вакансии, где нужен опыт с LLM и RAG»
-
-> **Вакансии с требованием опыта LLM + RAG**
->
 > По вашему запросу нашлось 5 подходящих вакансий:
->
-> **1. ML-инженер — RAG, LLM / VLM** — АО Моделирование и цифровые двойники
-> https://hh.ru/vacancy/135930773
-> Требуется практический опыт RAG (retrieval, эмбеддинги, векторные БД, реранкинг), опыт с LLM/VLM в проде, self-hosted инференс, квантизация.
->
-> **2. Senior NLP/LLM Engineer** — Сбер. IT
-> https://hh.ru/vacancy/136603221
-> Нужно проектировать end-to-end LLM-пайплайны с продвинутыми RAG-системами и мультиагентной оркестрацией, опыт дообучения (SFT/RLHF/DPO, LoRA/QLoRA).
->
-> **3. LLM инженер (Middle+)** — SkillStaff
-> https://hh.ru/vacancy/136504351
-> Опыт работы с LLM (RAG, fine-tuning, инференс) не менее 3 лет, интеграция RAG в enterprise-процессы, опыт с LangChain/LangGraph.
->
-> **4. Senior Applied ML Engineer (LLM Agents & Agentic Systems)** — Сбер. Data Science
-> https://hh.ru/vacancy/136148013
-> Практический опыт разработки RAG-систем и LLM-агентов, end-to-end разработка LLM-решений, от 4 лет опыта в ML/NLP.
->
-> **5. Senior NLP/LLM Engineer (Copilot)** — Сбер. Data Science
-> https://hh.ru/vacancy/136186795
-> Аналогично вакансии №2 — разработка RAG-систем и AI-агентов, дообучение моделей, система оценки качества (RAGAS, DeepEval).
->
-> **Вывод:** наиболее явный фокус именно на связке LLM+RAG — у первой вакансии (RAG указан прямо в названии), остальные шире по скоупу, но RAG там тоже ключевой компонент.
+> **1. ML-инженер — RAG, LLM/VLM** — АО Моделирование и цифровые двойники —
+> требуется практический опыт RAG (retrieval, эмбеддинги, векторные БД,
+> реранкинг)...
+> **2. Senior NLP/LLM Engineer** — Сбер. IT — end-to-end LLM-пайплайны с
+> RAG-системами и мультиагентной оркестрацией...
+> *(ещё 3 вакансии, каждая со ссылкой на hh.ru)*
 
-Все 5 источников получили `rerank_score = 10.0` от LLM-reranker — ожидаемо,
-запрос узкий и все top-5 из векторного поиска были релевантны.
+## Честные ограничения
 
----
+- **Reranking** — это LLM-промпт («оцени релевантность 0-10»), а не отдельная
+  cross-encoder-модель. Дешевле и проще для pet-проекта, но не оптимально по
+  цене/латентности для продакшена.
+- **Embeddings** считаются локальной моделью (`sentence-transformers`, CPU),
+  а не через API — переключить на OpenAI можно строкой в `.env`
+  (`EMBEDDINGS_BACKEND=openai`).
+- **Eval** — proxy-метрика по ключевым словам, не human-graded relevance.
+- **Chunking** — эвристика по regex-заголовкам, не ML-сегментация.
+- **Сбор данных** — только первая страница выдачи по каждому запросу, без
+  дедупликации между запусками.
 
-**Вопрос:** «Удалённая работа для ML-инженера с опытом Python»
-
-> К сожалению, в предоставленных фрагментах вакансий **нет явного указания на удалённый формат работы**. Ни в одном описании не упоминается "удалённо", "remote" или подобные условия — информация касается только требований к навыкам и опыту.
->
-> Однако если вас интересуют вакансии ML-инженера с опытом Python вне зависимости от формата, вот подходящие по стеку варианты:
->
-> 1. **Senior/Senior+ ML Engineer (DLP)** — Солар — https://hh.ru/vacancy/135761291
-> 2. **Lead ML Engineer / ML Tech Lead** — ООО Астр — https://hh.ru/vacancy/135454636
-> 3. **Senior ML Engineer / ML Ops** — ООО СберОбразование — https://hh.ru/vacancy/136394530
-> 4. **AI инженер** — S7 Group — https://hh.ru/vacancy/136342152
-> 5. **Data Scientist в команду Посуточно** — Циан — https://hh.ru/vacancy/131607525
->
-> **Рекомендация:** уточните формат работы напрямую по ссылкам на hh.ru — эта информация обычно указана в карточке вакансии, но не попала в переданные фрагменты (chunking режет по разделам Обязанности/Требования/Условия, а метка "удалённо" из карточки поиска в chunk не проброшена).
-
-Хороший честный пример: модель не выдумала "удалённо" там, где этого нет в
-тексте chunk'а, а прямо сказала, что не может подтвердить, и объяснила
-почему. Это ограничение самого chunking'а (метаданные `is_remote` из карточки
-поиска сохраняются в таблице `vacancies`, но не подмешиваются в текст
-chunk'а, который видит LLM) — известный недостаток, не скрываем.
-
----
-
-**Вопрос:** «Какие вакансии требуют опыт с Docker и Kubernetes»
-
-> **Вакансии с требованием опыта Docker и Kubernetes**
->
-> 1. **Data инженер (ML проект)** — МАГНИТ, Розничная сеть. IT — https://hh.ru/vacancy/136453729 — Docker от 2 лет, K8S от 1 года
-> 2. **DevOps Engineer (AI / LLM / Kubernetes)** — Сбер. IT — https://hh.ru/vacancy/136363538 — Kubernetes, Docker, CI/CD, мониторинг
-> 3. **Middle+ Devops-инженер в AI HUB** — ООО ИЦ АЙ-ТЕКО — https://hh.ru/vacancy/136265482 — Docker и оркестрация контейнеров (Kubernetes)
-> 4. **MLOps-инженер по развитию инфраструктуры и ML-пайплайнов** — USETECH — https://hh.ru/vacancy/136521831 — Kubernetes от 2 лет, Docker, Helm
-> 5. **DevSecOps-инженер (ИИ/ML)** — ООО Экто — https://hh.ru/vacancy/136586218 — CI/CD и контейнерные оркестраторы (Docker, Kubernetes)
->
-> **Итого:** все 5 представленных вакансий требуют опыт работы с Docker и Kubernetes.
-
-Полный JSON-ответ (с `sources` и `rerank_score` по каждой вакансии) можно
-получить, повторив `curl` из шага 7 инструкции запуска.
+Подробный разбор с полными логами прогона — в git-истории коммитов.
