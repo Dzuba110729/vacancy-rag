@@ -1,0 +1,16 @@
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    container_name: vacancy_rag_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: vacancy_rag
+      POSTGRES_PASSWORD: vacancy_rag
+      POSTGRES_DB: vacancy_rag
+    ports:
+      - "5544:5432"
+    volumes:
+      - vacancy_rag_pgdata:/var/lib/postgresql/data
+
+volumes:
+  vacancy_rag_pgdata:
