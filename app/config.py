@@ -16,6 +16,10 @@ class Settings(BaseSettings):
     embeddings_model: str = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
     openai_api_key: str = ""
 
+    reranker_model: str = "BAAI/bge-reranker-v2-m3"
+    hybrid_top_n: int = 20  # сколько кандидатов берёт каждый из поисков (BM25, вектор) до RRF-слияния
+    rrf_k: int = 60  # константа RRF (Reciprocal Rank Fusion), стандартное значение
+
     database_url: str = "postgresql+psycopg://vacancy_rag:vacancy_rag@localhost:5544/vacancy_rag"
 
     hh_search_queries: str = "AI инженер,ML инженер,Machine Learning Engineer"

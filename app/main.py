@@ -18,7 +18,7 @@ app = FastAPI(
 
 class AskRequest(BaseModel):
     query: str
-    top_n: int = 15
+    top_n: int = 20
     top_k: int = 5
 
 
@@ -29,8 +29,9 @@ class SourceOut(BaseModel):
     url: str
     section: str
     text: str
-    vector_distance: float
+    vector_distance: float | None = None
     rerank_score: float | None = None
+    rrf_score: float | None = None
 
 
 class AskResponseOut(BaseModel):
@@ -72,6 +73,7 @@ def ask(req: AskRequest) -> AskResponseOut:
                 text=s.text,
                 vector_distance=s.vector_distance,
                 rerank_score=s.rerank_score,
+                rrf_score=s.rrf_score,
             )
             for s in result.sources
         ],

@@ -72,5 +72,16 @@ def init_db() -> None:
     engine = get_engine()
     with engine.connect() as conn:
         conn.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
+        conn.execute(text("CREATE EXTENSION IF NOT EXISTS pg_search"))
         conn.commit()
     Base.metadata.create_all(engine)
+    with engine.connect() as conn:
+        # BM25-индекс (pg_search) на chunks.text — используется bm25_search()
+        # в app/rag/bm25.py. Обновляется автоматически при вставке/удалении строк.
+        conn.execute(
+            text(
+                "CREATE INDEX IF NOT EXISTS chunks_bm25_idx ON chunks "
+                "USING bm25 (id, text) WITH (key_field='id')"
+            )
+        )
+        conn.commit()
