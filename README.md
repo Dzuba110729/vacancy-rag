@@ -1,5 +1,7 @@
 # vacancy-rag
 
+[![CI](https://github.com/Dzuba110729/vacancy-rag/actions/workflows/ci.yml/badge.svg)](https://github.com/Dzuba110729/vacancy-rag/actions/workflows/ci.yml)
+
 RAG-поиск (retrieval-augmented generation — поиск по смыслу + генерация ответа
 языковой моделью) по реальным вакансиям AI/ML-инженера с hh.ru. В отличие от
 поиска только по ключевым словам или только по смыслу, использует гибридный
@@ -85,6 +87,15 @@ python3 eval/run_eval_v2.py    # считает recall@5/NDCG@5, было/ста
 Старый мини-eval (12 вопросов, keyword-proxy метрика hit@5, только векторный
 поиск) остался в `eval/run_eval.py` — не удалён, но заменён `run_eval_v2.py`
 как основной способ измерить качество поиска.
+
+Тесты и линт (те же проверки, что гоняет CI на каждый pull request — см.
+`.github/workflows/ci.yml`), без БД и без реальных вызовов LLM (замокано):
+
+```bash
+pip install -r requirements-dev.txt
+ruff check .
+pytest tests/ -v
+```
 
 ## Проверено вживую
 

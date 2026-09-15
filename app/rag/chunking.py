@@ -94,7 +94,7 @@ def split_into_chunks(description_raw: str) -> list[Chunk]:
 
     chunks: list[Chunk] = []
     for section, section_lines in sections:
-        text = "\n".join(l for l in section_lines if l.strip()).strip()
+        text = "\n".join(line for line in section_lines if line.strip()).strip()
         if len(text) < MIN_CHUNK_CHARS:
             continue
         for part in _split_long_text(text):
